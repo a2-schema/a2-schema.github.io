@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://a2-schema.org/vault/v0.0.14/schema.json",
-  "title": "Grand Vault v0.0.14 — lean SSoT (shared types only)",
-  "version": "0.0.14",
-  "description": "Lean SSoT of SHARED/universal types. v0.0.14 (PURELY ADDITIVE over v0.0.13): adds the §4b JWE encryption primitives (RFC 7516 / RFC 7518) — JWEFlattenedJSON, JWEProtectedHeaderDecoded, JWEKeyManagementAlgEnum, JWEContentEncryptionAlgEnum — the shared JOSE sibling of BlockSignature (JWS), for storing a whole (signed) a2-schema document encrypted; every v0.0.13 def is byte-identical. v0.0.13 (patch over v0.0.12) — GV-lean FIX: the §8 Contract PRIMITIVES (ContractParty/ContractClause/PartyAddress/PartyContact/PartyIdentifier/PartyRoleEnum/PartyTypeEnum/PartySignatureStateEnum/SignatoryBlock/ClauseTypeEnum/ConsentToESign/USESIGNCompliance/RedlineAction/RedlineActionEnum/SigningCeremonyEvidence/ContractSigningCeremony/HandwrittenContractSignature) were WRONGLY folded into GV; they are a contract DOMAIN concern and are now body-owned by the Contract PROFILE (mirrors the §10 compliance fix). GV keeps only shared types (A2Envelope, BlockSignature, SignatureBundle, HashChain, SigningCeremony, HandwrittenSignature, OperationLog, ConsentReceipt, ComplianceFrameworkEnum, the §3 AI-audit AIAction/Instruction/AuditSession, …). Composed (this GV + Contract profile) reproduces the full v0.0.12 def set (lossless). v0.0.12 carried A2Envelope.$signatures[] multi-party + per-signer `signer`; v0.0.11 added OperationLog (§3). All other schemas $ref defs here.",
+  "$id": "https://a2-schema.org/vault/v0.1.0/schema.json",
+  "title": "Grand Vault v0.1.0 — lean SSoT (shared types only)",
+  "version": "0.1.0",
+  "description": "Lean SSoT of SHARED/universal types. v0.1.0 (MINOR over v0.0.14): the signed A2Envelope now DESCRIBES the identity evidence a signing service seals with it — A2Envelope.handwrittenSignatures[] (reuses HandwrittenSignature) and A2Envelope.identityEvidencePhotos[] (new §5b IdentityEvidencePhoto → FaceCheck → FaceCheckPart: ID-document photos with the face check's services, pass lines and scores). HandwrittenSignature is widened (isoStandard enum 2014|2021, + conformanceTested, biometricData.iso19794_7, strokes[].pointerType); every other v0.0.14 def is byte-identical. v0.0.14 (PURELY ADDITIVE over v0.0.13): adds the §4b JWE encryption primitives (RFC 7516 / RFC 7518) — JWEFlattenedJSON, JWEProtectedHeaderDecoded, JWEKeyManagementAlgEnum, JWEContentEncryptionAlgEnum — the shared JOSE sibling of BlockSignature (JWS), for storing a whole (signed) a2-schema document encrypted; every v0.0.13 def is byte-identical. v0.0.13 (patch over v0.0.12) — GV-lean FIX: the §8 Contract PRIMITIVES (ContractParty/ContractClause/PartyAddress/PartyContact/PartyIdentifier/PartyRoleEnum/PartyTypeEnum/PartySignatureStateEnum/SignatoryBlock/ClauseTypeEnum/ConsentToESign/USESIGNCompliance/RedlineAction/RedlineActionEnum/SigningCeremonyEvidence/ContractSigningCeremony/HandwrittenContractSignature) were WRONGLY folded into GV; they are a contract DOMAIN concern and are now body-owned by the Contract PROFILE (mirrors the §10 compliance fix). GV keeps only shared types (A2Envelope, BlockSignature, SignatureBundle, HashChain, SigningCeremony, HandwrittenSignature, OperationLog, ConsentReceipt, ComplianceFrameworkEnum, the §3 AI-audit AIAction/Instruction/AuditSession, …). Composed (this GV + Contract profile) reproduces the full v0.0.12 def set (lossless). v0.0.12 carried A2Envelope.$signatures[] multi-party + per-signer `signer`; v0.0.11 added OperationLog (§3). All other schemas $ref defs here.",
   "license": "Apache-2.0",
   "x-a2-role": "ssot",
   "x-a2-deprecation-policy": "Defs marked x-a2-deprecated remain available for 2 minor versions before removal.",
@@ -2817,6 +2817,20 @@
         "signingRecipe": {
           "$ref": "#/$defs/A2SigningRecipe",
           "description": "doc-a2 CONFIG (not the signature): the recipe the a2-sign app follows to fill $signature + chain. doc-a2 sets it; the sig app writes the real BlockSignature/HashChain."
+        },
+        "handwrittenSignatures": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/HandwrittenSignature"
+          },
+          "description": "Per-signer handwritten signatures (ISO/IEC 19794-7 time series) sealed with the document; signerId pairs with $signatures[].signer.email. Informative like $signatures[].signer: each BlockSignature covers the canonical body; the signing service records which handwriting belongs to which signer."
+        },
+        "identityEvidencePhotos": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/IdentityEvidencePhoto"
+          },
+          "description": "Per-signer identity evidence (ID-document photos with their face check) sealed with the document."
         }
       },
       "required": [
@@ -3519,7 +3533,11 @@
         },
         "isoStandard": {
           "type": "string",
-          "const": "ISO/IEC 19794-7:2021"
+          "enum": [
+            "ISO/IEC 19794-7:2014",
+            "ISO/IEC 19794-7:2021"
+          ],
+          "description": "Edition of ISO/IEC 19794-7 the biometricData / iso19794_7 record follows."
         },
         "signerId": {
           "type": "string"
@@ -3583,6 +3601,10 @@
                   "endTime": {
                     "type": "string",
                     "format": "date-time"
+                  },
+                  "pointerType": {
+                    "type": "string",
+                    "description": "Pointer Events pointerType of the stroke: pen / touch / mouse."
                   }
                 }
               }
@@ -3601,6 +3623,36 @@
             },
             "strokeCount": {
               "type": "integer"
+            },
+            "iso19794_7": {
+              "type": "object",
+              "description": "The encoded ISO/IEC 19794-7 record (binary, base64) alongside the raw stroke JSON.",
+              "properties": {
+                "format": {
+                  "type": "string",
+                  "enum": [
+                    "iso19794-7:2014-full"
+                  ]
+                },
+                "conformanceTested": {
+                  "type": "boolean"
+                },
+                "encoding": {
+                  "type": "string",
+                  "enum": [
+                    "base64"
+                  ]
+                },
+                "data": {
+                  "type": "string",
+                  "contentEncoding": "base64"
+                }
+              },
+              "required": [
+                "format",
+                "encoding",
+                "data"
+              ]
             }
           }
         },
@@ -3654,6 +3706,10 @@
         },
         "$hashChain": {
           "$ref": "#/$defs/HashChain"
+        },
+        "conformanceTested": {
+          "type": "boolean",
+          "description": "Whether an ISO/IEC 19794-7 conformance test (Annex A / ISO/IEC 29109-7) was run on this record. false = format followed, not certified."
         }
       },
       "required": [
@@ -4219,6 +4275,101 @@
         "tag"
       ],
       "x-ietf": "RFC 7516 §7.2.2"
+    },
+    "_____S5B_IDENTITY_EVIDENCE_____": {
+      "description": "─── §5b Identity Evidence (ID-document photos + face check, carried in the signed A2Envelope) ───",
+      "x-a2-section": true
+    },
+    "FaceCheckPart": {
+      "type": "object",
+      "description": "One component of a face check: the service used (name, with its conformance in parentheses), the actual score it returned, and the pass line applied.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "e.g. 'AWS Rekognition Face Liveness（iBeta による ISO/IEC 30107-3 PAD Level 1・2 の適合試験に合格）'."
+        },
+        "score": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Score the service returned (service scale, e.g. 0–100)."
+        },
+        "min": {
+          "type": "number",
+          "description": "Pass line applied to score (score >= min passed)."
+        }
+      },
+      "required": [
+        "name",
+        "min"
+      ]
+    },
+    "FaceCheck": {
+      "type": "object",
+      "description": "Result of the face check bound to an ID-document photo: the person is live and present (liveness) and matches the face on the ID document (match). Recorded only when passed; scores/pass lines are kept so a reader of the signed document can see what was used and how it scored.",
+      "properties": {
+        "sessionId": {
+          "type": "string",
+          "description": "Liveness session id at the service."
+        },
+        "checkedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "method": {
+          "type": "string",
+          "description": "Human-readable summary of the services used (liveness name + match name)."
+        },
+        "liveness": {
+          "$ref": "#/$defs/FaceCheckPart"
+        },
+        "match": {
+          "$ref": "#/$defs/FaceCheckPart"
+        }
+      },
+      "required": [
+        "sessionId",
+        "checkedAt",
+        "method"
+      ]
+    },
+    "IdentityEvidencePhoto": {
+      "type": "object",
+      "description": "A photo attached to the signed document as identity evidence for ONE signer (signerId = $signatures[].signer.email): an ID-document photo, optionally with its FaceCheck. The signer's own face photo is NOT stored in the document (kind 'face' is reserved and should not be used by services that check liveness online).",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "id-doc",
+            "face"
+          ]
+        },
+        "signerId": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string",
+          "description": "e.g. '身分証 1 点目'."
+        },
+        "imageData": {
+          "type": "string",
+          "description": "data: URL (image/jpeg) — the whole frame the signer saw in the capture window."
+        },
+        "capturedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "faceCheck": {
+          "$ref": "#/$defs/FaceCheck"
+        }
+      },
+      "required": [
+        "kind",
+        "signerId",
+        "imageData",
+        "capturedAt"
+      ]
     }
   },
   "x-a2-input": {

@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://a2-schema.org/profiles/signature/v0.1.0/schema.json",
+  "title": "Signature Profile v0.1.0",
+  "version": "0.1.0",
+  "description": "Profile selecting signature-related defs (JWS/JAdES, handwritten, biometric), the JWE encryption defs (RFC 7516) and the §5b identity-evidence defs (ID-document photos + face check) from Grand Vault v0.1.0. NO own def bodies — pure $ref aggregator. v0.1.0 = v0.0.4 + IdentityEvidencePhoto / FaceCheck / FaceCheckPart.",
+  "license": "Apache-2.0",
+  "x-a2-role": "profile",
+  "x-a2-base-schema": "https://a2-schema.org/vault/v0.1.0/schema.json",
+  "$defs": {
+    "SignatureNode": {
+      "oneOf": [
+        {
+          "$ref": "https://a2-schema.org/vault/v0.1.0/schema.json#/$defs/BlockSignature"
+        },
+        {
+          "$ref": "https://a2-schema.org/vault/v0.1.0/schema.json#/$defs/HandwrittenSignature"
+        },
+        {
+          "$ref": "https://a2-schema.org/vault/v0.1.0/schema.json#/$defs/BiometricCapture"
+        },
+        {
+          "$ref": "https://a2-schema.org/vault/v0.1.0/schema.json#/$defs/SignatureBundle"
+        }
+      ]
+    },
+    "JWEFlattenedJSON": {
+      "$ref": "https://a2-schema.org/vault/v0.1.0/schema.json#/$defs/JWEFlattenedJSON"
+    },
+    "IdentityEvidencePhoto": {
+      "$ref": "https://a2-schema.org/vault/v0.1.0/schema.json#/$defs/IdentityEvidencePhoto"
+    }
+  },
+  "x-a2-included-defs": [
+    "MLDSAAlgorithmEnum",
+    "SignatureAlgorithmType",
+    "LegacySignatureAlgEnum",
+    "JAdESProfileEnum",
+    "JAdESEtsiUEntry",
+    "JAdESSigTst",
+    "JAdESTstVD",
+    "JAdESRVals",
+    "JAdESXVals",
+    "JCSCanonicalizationEnum",
+    "JWSProtectedHeaderDecoded",
+    "BlockSignature",
+    "SignatureBundle",
+    "HandwrittenSignature",
+    "BiometricCapture",
+    "BiometricTypeEnum",
+    "JWEKeyManagementAlgEnum",
+    "JWEContentEncryptionAlgEnum",
+    "JWEProtectedHeaderDecoded",
+    "JWEFlattenedJSON",
+    "FaceCheckPart",
+    "FaceCheck",
+    "IdentityEvidencePhoto"
+  ]
+}

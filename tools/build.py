@@ -25,12 +25,15 @@ INPUTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "inputs")
 # every $id / $ref resolves directly once the domain is live.
 OUT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 DOMAIN = "https://a2-schema.org/"
-GV_ID = DOMAIN + "vault/v0.0.14/schema.json"          # vault OUTPUT (v0.0.14 — PURELY ADDITIVE over the frozen v0.0.13: §4b JWE encryption primitives, RFC 7516)
+GV_ID = DOMAIN + "vault/v0.1.0/schema.json"           # vault OUTPUT (v0.1.0 — MINOR over the frozen v0.0.14: A2Envelope identity evidence, see §2f)
+GV14_ID = DOMAIN + "vault/v0.0.14/schema.json"        # FROZEN (the Signature profile v0.0.4 is pinned to it) — not rewritten
 GV_REF_ID = DOMAIN + "vault/v0.0.10/schema.json"      # profiles STAY pinned to the frozen v0.0.10 for SHARED types (they don't
                                                       # use OperationLog / the doc-level $signatures → zero needless churn; v0.0.10 ⊂ v0.0.13)
 SIG_ID = DOMAIN + "profiles/signature/v0.0.3/schema.json"   # FROZEN (the Contract profile v0.1.11 depends on it) — not rewritten
-SIG4_ID = DOMAIN + "profiles/signature/v0.0.4/schema.json"  # NEW: v0.0.3 + the §4b JWE encryption defs; pinned to GV v0.0.14
-GV14REF = GV_ID + "#/$defs/"                          # the Signature profile v0.0.4 $refs GV v0.0.14 (JWE defs are not in v0.0.10)
+SIG4_ID = DOMAIN + "profiles/signature/v0.0.4/schema.json"  # FROZEN: v0.0.3 + the §4b JWE encryption defs; pinned to GV v0.0.14 — not rewritten
+SIG5_ID = DOMAIN + "profiles/signature/v0.1.0/schema.json"  # NEW: v0.0.4 + the identity-evidence defs (§2f); pinned to GV v0.1.0
+GV14REF = GV14_ID + "#/$defs/"                        # the Signature profile v0.0.4 $refs GV v0.0.14 (JWE defs are not in v0.0.10)
+GV15REF = GV_ID + "#/$defs/"                          # the Signature profile v0.1.0 $refs GV v0.1.0
 CT_ID = DOMAIN + "profiles/contract/v0.1.11/schema.json"
 COMP_ID = DOMAIN + "profiles/compliance/v0.0.2/schema.json"
 TIER_META_ID = DOMAIN + "tier-configs/_meta/v0.1.0/schema.json"   # meta-schema describing tier configs (under tier-configs/)
@@ -506,13 +509,96 @@ for _k in JWE_DEFS:
     assert _k not in nd, f"{_k} already exists in v0.0.13 — v0.0.14 must be purely additive"
 nd.update(JWE_DEFS)
 
+# ---- 2f. v0.1.0 = the FROZEN v0.0.14 + identity evidence on the A2Envelope (MINOR) ------
+# ⚖ owner 2026-10-19 (dx-platform a2-sign 分岐表 87)「JSON に入れるなら JSON Schema を変えなくてよいのか」
+# 「すでにあるのであれば No Fork になるようよく確認して Schema 変更せよ。マイナーバージョンを上げて管理せよ」。
+# What a2-sign has been writing into A2Envelope since 2026-08 that NO version described:
+#   A2Envelope.handwrittenSignatures[]   — per-signer handwriting (ISO/IEC 19794-7). The TYPE already exists in GV
+#                                           (HandwrittenSignature, §5) — REUSED, not re-declared (No Fork).
+#   A2Envelope.identityEvidencePhotos[]  — per-signer ID-document photos + the face check (AWS Rekognition Face Liveness +
+#                                           CompareFaces: names, pass lines, actual scores). No existing def covers this:
+#                                           BiometricCapture (§5) is a capture (one blob, 0..1 quality), the Contract profile's
+#                                           SigningCeremonyEvidence.identityVerification is a per-SignatoryBlock summary (method/provider/result)
+#                                           and lives in a PROFILE (GV cannot $ref a profile). So three NEW shared defs are added here.
+# HandwrittenSignature is WIDENED (not re-typed): isoStandard const "…:2021" → enum {2014, 2021} (a2-sign's encoder emits the
+# 2014 Full format and says so), + optional conformanceTested / biometricData.iso19794_7 / strokes[].pointerType that a2-sign writes.
+# Everything else in v0.0.14 stays byte-identical (asserted below). MINOR (not PATCH) because one existing def's body changes.
+_V14 = json.load(open(os.path.join(OUT, "vault/v0.0.14/schema.json"), encoding="utf-8"))["$defs"]
+assert nd == _V14, "v0.0.14 derivation drifted — the frozen v0.0.14 file must equal the derived defs"
+nd = dict(_V14)
+_HW = copy.deepcopy(nd["HandwrittenSignature"])
+assert _HW["properties"]["isoStandard"] == {"type": "string", "const": "ISO/IEC 19794-7:2021"}
+_HW["properties"]["isoStandard"] = {"type": "string", "enum": ["ISO/IEC 19794-7:2014", "ISO/IEC 19794-7:2021"],
+    "description": "Edition of ISO/IEC 19794-7 the biometricData / iso19794_7 record follows."}
+_HW["properties"]["conformanceTested"] = {"type": "boolean",
+    "description": "Whether an ISO/IEC 19794-7 conformance test (Annex A / ISO/IEC 29109-7) was run on this record. false = format followed, not certified."}
+_HW["properties"]["biometricData"]["properties"]["iso19794_7"] = {
+    "type": "object", "description": "The encoded ISO/IEC 19794-7 record (binary, base64) alongside the raw stroke JSON.",
+    "properties": {
+        "format": {"type": "string", "enum": ["iso19794-7:2014-full"]},
+        "conformanceTested": {"type": "boolean"},
+        "encoding": {"type": "string", "enum": ["base64"]},
+        "data": {"type": "string", "contentEncoding": "base64"}},
+    "required": ["format", "encoding", "data"]}
+_HW["properties"]["biometricData"]["properties"]["strokes"]["items"]["properties"]["pointerType"] = {
+    "type": "string", "description": "Pointer Events pointerType of the stroke: pen / touch / mouse."}
+nd["HandwrittenSignature"] = _HW
+IDENTITY_DEFS = {
+    "_____S5B_IDENTITY_EVIDENCE_____": {"description": "─── §5b Identity Evidence (ID-document photos + face check, carried in the signed A2Envelope) ───", "x-a2-section": True},
+    "FaceCheckPart": {
+        "type": "object",
+        "description": "One component of a face check: the service used (name, with its conformance in parentheses), the actual score it returned, and the pass line applied.",
+        "properties": {
+            "name": {"type": "string", "description": "e.g. 'AWS Rekognition Face Liveness（iBeta による ISO/IEC 30107-3 PAD Level 1・2 の適合試験に合格）'."},
+            "score": {"type": ["number", "null"], "description": "Score the service returned (service scale, e.g. 0–100)."},
+            "min": {"type": "number", "description": "Pass line applied to score (score >= min passed)."}},
+        "required": ["name", "min"]},
+    "FaceCheck": {
+        "type": "object",
+        "description": "Result of the face check bound to an ID-document photo: the person is live and present (liveness) and matches the face on the ID document (match). Recorded only when passed; scores/pass lines are kept so a reader of the signed document can see what was used and how it scored.",
+        "properties": {
+            "sessionId": {"type": "string", "description": "Liveness session id at the service."},
+            "checkedAt": {"type": "string", "format": "date-time"},
+            "method": {"type": "string", "description": "Human-readable summary of the services used (liveness name + match name)."},
+            "liveness": {"$ref": "#/$defs/FaceCheckPart"},
+            "match": {"$ref": "#/$defs/FaceCheckPart"}},
+        "required": ["sessionId", "checkedAt", "method"]},
+    "IdentityEvidencePhoto": {
+        "type": "object",
+        "description": "A photo attached to the signed document as identity evidence for ONE signer (signerId = $signatures[].signer.email): an ID-document photo, optionally with its FaceCheck. The signer's own face photo is NOT stored in the document (kind 'face' is reserved and should not be used by services that check liveness online).",
+        "properties": {
+            "kind": {"type": "string", "enum": ["id-doc", "face"]},
+            "signerId": {"type": "string"},
+            "label": {"type": "string", "description": "e.g. '身分証 1 点目'."},
+            "imageData": {"type": "string", "description": "data: URL (image/jpeg) — the whole frame the signer saw in the capture window."},
+            "capturedAt": {"type": "string", "format": "date-time"},
+            "faceCheck": {"$ref": "#/$defs/FaceCheck"}},
+        "required": ["kind", "signerId", "imageData", "capturedAt"]},
+}
+for _k in IDENTITY_DEFS:
+    assert _k not in nd, f"{_k} already exists in v0.0.14 — v0.1.0 must only add new defs (plus the HandwrittenSignature widening)"
+nd.update(IDENTITY_DEFS)
+_ENV = copy.deepcopy(nd["A2Envelope"])
+for _k in ("handwrittenSignatures", "identityEvidencePhotos"):
+    assert _k not in _ENV["properties"]
+_ENV["properties"]["handwrittenSignatures"] = {
+    "type": "array", "items": {"$ref": "#/$defs/HandwrittenSignature"},
+    "description": "Per-signer handwritten signatures (ISO/IEC 19794-7 time series) sealed with the document; signerId pairs with $signatures[].signer.email. Informative like $signatures[].signer: each BlockSignature covers the canonical body; the signing service records which handwriting belongs to which signer."}
+_ENV["properties"]["identityEvidencePhotos"] = {
+    "type": "array", "items": {"$ref": "#/$defs/IdentityEvidencePhoto"},
+    "description": "Per-signer identity evidence (ID-document photos with their face check) sealed with the document."}
+nd["A2Envelope"] = _ENV
+_CHANGED_FROM_V14 = sorted(k for k in _V14 if nd[k] != _V14[k])
+assert _CHANGED_FROM_V14 == ["A2Envelope", "HandwrittenSignature"], _CHANGED_FROM_V14
+assert all(k in nd for k in _V14)
+
 # ---- 3. GV v0.0.14 document -----------------------------------------------------
 gv8 = {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "$id": GV_ID,
-    "title": "Grand Vault v0.0.14 — lean SSoT (shared types only)",
-    "version": "0.0.14",
-    "description": "Lean SSoT of SHARED/universal types. v0.0.14 (PURELY ADDITIVE over v0.0.13): adds the §4b JWE encryption primitives (RFC 7516 / RFC 7518) — JWEFlattenedJSON, JWEProtectedHeaderDecoded, JWEKeyManagementAlgEnum, JWEContentEncryptionAlgEnum — the shared JOSE sibling of BlockSignature (JWS), for storing a whole (signed) a2-schema document encrypted; every v0.0.13 def is byte-identical. v0.0.13 (patch over v0.0.12) — GV-lean FIX: the §8 Contract PRIMITIVES (ContractParty/ContractClause/PartyAddress/PartyContact/PartyIdentifier/PartyRoleEnum/PartyTypeEnum/PartySignatureStateEnum/SignatoryBlock/ClauseTypeEnum/ConsentToESign/USESIGNCompliance/RedlineAction/RedlineActionEnum/SigningCeremonyEvidence/ContractSigningCeremony/HandwrittenContractSignature) were WRONGLY folded into GV; they are a contract DOMAIN concern and are now body-owned by the Contract PROFILE (mirrors the §10 compliance fix). GV keeps only shared types (A2Envelope, BlockSignature, SignatureBundle, HashChain, SigningCeremony, HandwrittenSignature, OperationLog, ConsentReceipt, ComplianceFrameworkEnum, the §3 AI-audit AIAction/Instruction/AuditSession, …). Composed (this GV + Contract profile) reproduces the full v0.0.12 def set (lossless). v0.0.12 carried A2Envelope.$signatures[] multi-party + per-signer `signer`; v0.0.11 added OperationLog (§3). All other schemas $ref defs here.",
+    "title": "Grand Vault v0.1.0 — lean SSoT (shared types only)",
+    "version": "0.1.0",
+    "description": "Lean SSoT of SHARED/universal types. v0.1.0 (MINOR over v0.0.14): the signed A2Envelope now DESCRIBES the identity evidence a signing service seals with it — A2Envelope.handwrittenSignatures[] (reuses HandwrittenSignature) and A2Envelope.identityEvidencePhotos[] (new §5b IdentityEvidencePhoto → FaceCheck → FaceCheckPart: ID-document photos with the face check's services, pass lines and scores). HandwrittenSignature is widened (isoStandard enum 2014|2021, + conformanceTested, biometricData.iso19794_7, strokes[].pointerType); every other v0.0.14 def is byte-identical. v0.0.14 (PURELY ADDITIVE over v0.0.13): adds the §4b JWE encryption primitives (RFC 7516 / RFC 7518) — JWEFlattenedJSON, JWEProtectedHeaderDecoded, JWEKeyManagementAlgEnum, JWEContentEncryptionAlgEnum — the shared JOSE sibling of BlockSignature (JWS), for storing a whole (signed) a2-schema document encrypted; every v0.0.13 def is byte-identical. v0.0.13 (patch over v0.0.12) — GV-lean FIX: the §8 Contract PRIMITIVES (ContractParty/ContractClause/PartyAddress/PartyContact/PartyIdentifier/PartyRoleEnum/PartyTypeEnum/PartySignatureStateEnum/SignatoryBlock/ClauseTypeEnum/ConsentToESign/USESIGNCompliance/RedlineAction/RedlineActionEnum/SigningCeremonyEvidence/ContractSigningCeremony/HandwrittenContractSignature) were WRONGLY folded into GV; they are a contract DOMAIN concern and are now body-owned by the Contract PROFILE (mirrors the §10 compliance fix). GV keeps only shared types (A2Envelope, BlockSignature, SignatureBundle, HashChain, SigningCeremony, HandwrittenSignature, OperationLog, ConsentReceipt, ComplianceFrameworkEnum, the §3 AI-audit AIAction/Instruction/AuditSession, …). Composed (this GV + Contract profile) reproduces the full v0.0.12 def set (lossless). v0.0.12 carried A2Envelope.$signatures[] multi-party + per-signer `signer`; v0.0.11 added OperationLog (§3). All other schemas $ref defs here.",
     "license": "Apache-2.0",
     "x-a2-role": "ssot",
     "x-a2-deprecation-policy": "Defs marked x-a2-deprecated remain available for 2 minor versions before removal.",
@@ -527,7 +613,7 @@ missing = sorted(r for r in all_local_ref_names(gv8) if r not in nd)
 # Any absolute a2-schema URL ref inside GV is a bug (e.g. stale vault/v0.0.6 refs
 # carried in from the contract module). Flag them so they can never ship silently.
 abs_self_refs = sorted(set(re.findall(r'"\$ref":\s*"(https://a2-schema\.org/[^"]+)"', json.dumps(gv8))))
-print(f"GV v0.0.14 defs: {len(nd)}  (v0.0.13: {len(_V13)}, +{len(JWE_DEFS)} JWE)  | contract closure → Contract profile (NOT GV): {len(closure)}")
+print(f"GV v0.1.0 defs: {len(nd)}  (v0.0.14: {len(_V14)}, +{len(IDENTITY_DEFS)} identity evidence; changed: {_CHANGED_FROM_V14})  | contract closure → Contract profile (NOT GV): {len(closure)}")
 print(f"dangling #/$defs refs in GV: {missing or 'NONE ✓'}")
 print(f"absolute a2-schema refs inside GV (must be 0): {abs_self_refs or 'NONE ✓'}")
 assert not abs_self_refs, f"GV contains absolute self-refs (should be local): {abs_self_refs}"
@@ -568,6 +654,21 @@ sig4_profile = {
             {"$ref": GV14REF + "BiometricCapture"}, {"$ref": GV14REF + "SignatureBundle"}]},
         "JWEFlattenedJSON": {"$ref": GV14REF + "JWEFlattenedJSON"}},
     "x-a2-included-defs": sig_profile["x-a2-included-defs"] + _JWE_NAMES,
+}
+# Signature profile v0.1.0 = v0.0.4 + the §5b identity-evidence defs. Pinned to GV v0.1.0 as a whole.
+_ID_NAMES = [k for k in IDENTITY_DEFS if not k.startswith("_____")]
+sig5_profile = {
+    "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": SIG5_ID,
+    "title": "Signature Profile v0.1.0", "version": "0.1.0",
+    "description": "Profile selecting signature-related defs (JWS/JAdES, handwritten, biometric), the JWE encryption defs (RFC 7516) and the §5b identity-evidence defs (ID-document photos + face check) from Grand Vault v0.1.0. NO own def bodies — pure $ref aggregator. v0.1.0 = v0.0.4 + IdentityEvidencePhoto / FaceCheck / FaceCheckPart.",
+    "license": "Apache-2.0", "x-a2-role": "profile", "x-a2-base-schema": GV_ID,
+    "$defs": {
+        "SignatureNode": {"oneOf": [
+            {"$ref": GV15REF + "BlockSignature"}, {"$ref": GV15REF + "HandwrittenSignature"},
+            {"$ref": GV15REF + "BiometricCapture"}, {"$ref": GV15REF + "SignatureBundle"}]},
+        "JWEFlattenedJSON": {"$ref": GV15REF + "JWEFlattenedJSON"},
+        "IdentityEvidencePhoto": {"$ref": GV15REF + "IdentityEvidencePhoto"}},
+    "x-a2-included-defs": sig4_profile["x-a2-included-defs"] + _ID_NAMES,
 }
 # Contract profile body-owning (GV-lean FIX): place the §8 contract defs in the PROFILE.
 # Contract defs reference EACH OTHER, so rewrite selectively: a #/$defs/X ref to another
@@ -663,6 +764,12 @@ def check_profile_gv14(p):
     return sorted(set(bad))
 print("signature-profile v0.0.4 unresolved:", check_profile_gv14(sig4_profile) or "NONE ✓")
 assert not check_profile_gv14(sig4_profile)
+def check_profile_gv15(p):
+    bad = [r for r in re.findall(re.escape(GV15REF) + r'([A-Za-z0-9_]+)', json.dumps(p)) if r not in nd]
+    bad += [d for d in p.get("x-a2-included-defs", []) if d not in nd]
+    return sorted(set(bad))
+print("signature-profile v0.1.0 unresolved:", check_profile_gv15(sig5_profile) or "NONE ✓")
+assert not check_profile_gv15(sig5_profile)
 print("contract-profile  unresolved:", check_profile(ct_profile) or "NONE ✓")
 print("compliance-profile unresolved:", check_profile(comp_profile) or "NONE ✓")
 # law profile is HAND-WRITTEN (like delegation) — build.py never writes it, but it
@@ -702,9 +809,9 @@ def w(path, obj):
 # Public surface = Grand Vault + profiles ONLY (no tiers — see §6 above).
 # The `latest` copy is byte-identical (its internal $id still names the real version —
 # `latest` is a convenience mirror, never a distinct identity).
-# Signature profile v0.0.3 is FROZEN (published; the Contract profile depends on it) — not rewritten;
-# v0.0.4 is the new `latest`.
-for obj in (gv8, sig4_profile, ct_profile, comp_profile):
+# Signature profile v0.0.3 and v0.0.4 are FROZEN (published) — not rewritten; v0.1.0 is the new `latest`.
+# GV v0.0.14 is FROZEN — not rewritten; v0.1.0 is the new `latest`.
+for obj in (gv8, sig5_profile, ct_profile, comp_profile):
     p = id_to_path(obj["$id"])
     w(p, obj)
     w(latest_path(p), obj)

@@ -95,13 +95,21 @@ Each published artifact is **immutable per version** and served at a URL whose p
 
 | Type | Schema | Version | Role |
 |---|---|---|---|
-| **SSoT** | [Grand Vault](vault/v0.0.14/schema.json) | v0.0.14 | **Lean** SSoT of shared/universal types (Common, HashChain, AI Audit, OperationLog, **Signature (multi-party `$signatures`)**, **Encryption (JWE, RFC 7516)**, Biometric, SigningCeremony, ConsentReceipt, ComplianceFrameworkEnum). Domain defs live in profiles. |
-| Profile | [Signature](profiles/signature/v0.0.4/schema.json) | v0.0.4 | Signature use cases (ML-DSA, RSA, JAdES, Handwritten ISO 19794-7) + JWE encryption (RFC 7516) — pure aggregator |
+| **SSoT** | [Grand Vault](vault/v0.1.0/schema.json) | v0.1.0 | **Lean** SSoT of shared/universal types (Common, HashChain, AI Audit, OperationLog, **Signature (multi-party `$signatures`)**, **Encryption (JWE, RFC 7516)**, Biometric, SigningCeremony, ConsentReceipt, ComplianceFrameworkEnum). Domain defs live in profiles. |
+| Profile | [Signature](profiles/signature/v0.1.0/schema.json) | v0.1.0 | Signature use cases (ML-DSA, RSA, JAdES, Handwritten ISO 19794-7) + JWE encryption (RFC 7516) + identity evidence (ID-document photos + face check) — pure aggregator |
 | Profile | [Contract](profiles/contract/v0.1.11/schema.json) | v0.1.11 | Legal contracts (US ESIGN, JP 電子署名法, EU eIDAS) — **body-owning** (owns the FULL contract module §1–§14, 85 defs incl. Contract primitives moved out of GV; GV-lean) |
 | Profile | [Compliance](profiles/compliance/v0.0.2/schema.json) | v0.0.2 | Compliance (GDPR, EU AI Act, SOC 2, ISO 27001, …) — **body-owning** (owns §10 entity defs; GV-lean) |
 | Profile | [Delegation](profiles/delegation/v0.0.2/schema.json) | v0.0.2 | Power-of-attorney / delegation — **body-owning** |
 | Profile | [Law](profiles/law/v0.1.0/schema.json) | v0.1.0 | a2-law generation provenance (LLM/template/playbook/process versions, slot values, per-clause marks with statutory grounds) — **body-owning**, hand-written; references the Contract profile by id (two-layer) |
 
+> **v0.1.0 (MINOR over v0.0.14 — 2026-10-19):** the signed **A2Envelope** now describes the identity evidence a signing
+> service (a2-sign) seals with it: `handwrittenSignatures[]` (reuses `HandwrittenSignature`, §5) and `identityEvidencePhotos[]`
+> (new §5b `IdentityEvidencePhoto` → `FaceCheck` → `FaceCheckPart`: ID-document photos with the face check's services —
+> name with its conformance in parentheses — pass lines and actual scores). `HandwrittenSignature` is **widened** (not re-typed):
+> `isoStandard` enum `2014 | 2021`, + optional `conformanceTested`, `biometricData.iso19794_7`, `strokes[].pointerType`.
+> Every other v0.0.14 def is byte-identical (asserted by `tools/build.py`). **Signature profile v0.1.0** = v0.0.4 + the §5b defs
+> (v0.0.4 and GV v0.0.14 stay frozen). MINOR, not PATCH, because one existing def body changed.
+>
 > **v0.0.14 (purely additive over v0.0.13):** adds the §4b JWE encryption primitives (RFC 7516 / RFC 7518) —
 > `JWEFlattenedJSON`, `JWEProtectedHeaderDecoded`, `JWEKeyManagementAlgEnum` (RSA-OAEP-256 · ECDH-ES+A256KW ·
 > A256KW · dir), `JWEContentEncryptionAlgEnum` (A256GCM) — the shared JOSE sibling of `BlockSignature`, for storing
@@ -122,7 +130,7 @@ Each published artifact is **immutable per version** and served at a URL whose p
 > (actor + IAL/AAL/FAL + result, signable/hash-chained; `operation` is a free string).
 > **v0.0.10 = GV-lean:** compliance §10 entity defs moved OUT of GV into the body-owning compliance
 > profile; only shared `ConsentReceipt` + `ComplianceFrameworkEnum` remain in GV (GV 135→128 defs).
-> Prior versions (GV [v0.0.8](vault/v0.0.8/schema.json)/[v0.0.9](vault/v0.0.9/schema.json)/[v0.0.10](vault/v0.0.10/schema.json)/[v0.0.11](vault/v0.0.11/schema.json)/[v0.0.12](vault/v0.0.12/schema.json), signature v0.0.1–2, contract v0.1.7–10, compliance v0.0.1, delegation v0.0.1) remain for `$ref` stability.
+> Prior versions (GV [v0.0.8](vault/v0.0.8/schema.json)/[v0.0.9](vault/v0.0.9/schema.json)/[v0.0.10](vault/v0.0.10/schema.json)/[v0.0.11](vault/v0.0.11/schema.json)/[v0.0.12](vault/v0.0.12/schema.json)/[v0.0.13](vault/v0.0.13/schema.json)/[v0.0.14](vault/v0.0.14/schema.json), signature v0.0.1–4, contract v0.1.7–10, compliance v0.0.1, delegation v0.0.1) remain for `$ref` stability.
 
 ## Tier configs — not published
 
