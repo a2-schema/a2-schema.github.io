@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://a2-schema.org/profiles/a2-strategy-frameworks/v0.2.0/profile.schema.json",
+  "$id": "https://a2-schema.org/profiles/a2-strategy-frameworks/v0.3.0/profile.schema.json",
   "title": "a2 Strategy-Framework Profile (meta-schema)",
   "description": "Validates every profile file in this set. v0.2.0 (owner ruling 2026-07-24): a profile is either (a) a GENERATIVE framework — `framework` block (sections + prompt) consumed by a2-mind's framework auto-generation (analysis is GENERATED from the map's information; missing info is asked back as ❓ nodes; regeneration improves the analysis) — or (b) a typed-node profile (nodeTypes/template/genTargets) as in v0.1.0. Template-only insertion is deprecated for frameworks (nodes alone add no value — owner ruling). Consumers: a2-mind / a2-plan, READ-ONLY (binding C6: adding a profile requires zero core change). Hard rule unchanged: every fields property stays OPTIONAL (x-a2-complete-when is a UI concern).",
   "type": "object",

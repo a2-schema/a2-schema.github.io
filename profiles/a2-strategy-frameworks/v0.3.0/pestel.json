@@ -1,0 +1,62 @@
+{
+  "profile": "pestel@1",
+  "title": "PESTEL 分析",
+  "description": "政治/経済/社会/技術/環境/法律の 6 つの欄で、事業の外の事実を集める。事実ごとに、追い風か向かい風かと、いつ効くかを明示する。",
+  "genTargets": [
+    "summary.html"
+  ],
+  "framework": {
+    "sections": [
+      {
+        "key": "politics",
+        "title": "政治 (Politics)",
+        "description": "規制・法改正・政策・政権動向の影響",
+        "needs": [
+          "補助金・規制・政策で、この事業に効く物は何か。"
+        ]
+      },
+      {
+        "key": "economy",
+        "title": "経済 (Economy)",
+        "description": "景気・為替・金利・物価・所得の影響",
+        "needs": [
+          "景気・物価・金利・為替で、客の払える金はどう変わるか。"
+        ]
+      },
+      {
+        "key": "society",
+        "title": "社会 (Society)",
+        "description": "人口動態・価値観・ライフスタイルの変化",
+        "needs": [
+          "客の人数・年齢・考え方はどう変わるか。"
+        ]
+      },
+      {
+        "key": "technology",
+        "title": "技術 (Technology)",
+        "description": "技術革新・代替技術・インフラの変化",
+        "needs": [
+          "この事業を不要にする技術、安くする技術は何か。"
+        ]
+      },
+      {
+        "key": "environment",
+        "title": "環境 (Environment)",
+        "description": "気候・災害・脱炭素・資源の変化",
+        "needs": [
+          "気候・災害・脱炭素の決まりで、費用や売り方が変わるか。"
+        ]
+      },
+      {
+        "key": "legal",
+        "title": "法律 (Legal)",
+        "description": "業法・許可・労働法・個人情報・知的財産",
+        "needs": [
+          "この事業に要る許可・届出・資格は何か。",
+          "今後 2 年に変わる法律は何か。"
+        ]
+      }
+    ],
+    "prompt": "各項目に事業への影響方向（追い風/逆風）と時間軸（短期/中期）を明記する。事業と無関係な一般論は書かない。"
+  }
+}

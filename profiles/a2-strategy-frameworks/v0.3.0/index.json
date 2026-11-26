@@ -1,0 +1,33 @@
+{
+  "$id": "https://a2-schema.org/profiles/a2-strategy-frameworks/v0.3.0/index.json",
+  "set": "a2-strategy-frameworks",
+  "version": "0.3.0",
+  "description": "Strategy-framework profiles for a2-mind / a2-plan (binding C6). v0.2.0 (owner ruling 2026-07-24): 20 GENERATIVE frameworks (framework block = auto-generation from map content) + biz-plan/eval-criteria (typed-node profiles). product-spec/todo removed (todo = per-node checkbox in a2-mind, not a profile). v0.3.0 (owner ruling 2026-11-26): adds biz-strategy@1 (typed nodes question/fact/hypothesis for the a2-mind business-strategy course) and pestel@1 (6 sections); 3c@1 needs rewritten as directly answerable questions. pest@1 and all other profiles are unchanged from v0.2.0.",
+  "metaSchema": "profile.schema.json",
+  "profiles": {
+    "3c@1": "3c.json",
+    "swot@1": "swot.json",
+    "pest@1": "pest.json",
+    "pestel@1": "pestel.json",
+    "five-forces@1": "five-forces.json",
+    "stp@1": "stp.json",
+    "marketing-4p@1": "marketing-4p.json",
+    "value-chain@1": "value-chain.json",
+    "bmc@1": "bmc.json",
+    "lean-canvas@1": "lean-canvas.json",
+    "ansoff@1": "ansoff.json",
+    "bcg-ppm@1": "bcg-ppm.json",
+    "vpc@1": "vpc.json",
+    "customer-journey@1": "customer-journey.json",
+    "okr@1": "okr.json",
+    "kpi-tree@1": "kpi-tree.json",
+    "logic-tree@1": "logic-tree.json",
+    "persona@1": "persona.json",
+    "blue-ocean@1": "blue-ocean.json",
+    "vrio@1": "vrio.json",
+    "mckinsey-7s@1": "mckinsey-7s.json",
+    "biz-plan@1": "biz-plan.json",
+    "eval-criteria@1": "eval-criteria.json",
+    "biz-strategy@1": "biz-strategy.json"
+  }
+}

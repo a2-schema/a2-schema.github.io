@@ -40,6 +40,16 @@
 
 **追加予定（Profile 追加のみで対応・コア変更ゼロが適合条件）**: PEST / 5Forces / 契約書 / 定款。
 
+## v0.3.0（owner 裁定 2026-11-26）
+
+| Profile | 内容 |
+|---|---|
+| `biz-strategy@1` | 事業戦略の型付きノード（問い `strategy.question`・事実 `strategy.fact`・仮説 `strategy.hypothesis`）。a2-mind のコース「事業戦略を作る」が使う（dx-platform `docs/apps/a2-mind/spec.md` §18.8）。事実の欄（3C の 3 つ・PESTEL の 6 つ）は、事実のノードの親のノードで決まる |
+| `pestel@1` | PESTEL の 6 つの欄（政治・経済・社会・技術・環境・法律）。`needs` は、そのまま答えられる問いの文 |
+| `3c@1` | `needs` を、そのまま答えられる問いの文に替えた（欄と型は変えていない） |
+
+`pest@1` と他の profile は v0.2.0 と同じ。メタスキーマは `$id` だけを v0.3.0 にした。
+
 ## 名前空間の注記
 
 `$id` は本リポジトリの既存規約（`https://a2-schema.org/...`）に合わせている。

@@ -1,0 +1,182 @@
+{
+  "profile": "biz-strategy@1",
+  "title": "事業戦略",
+  "description": "「何に、どう勝つか」の問い・事実・仮説の型。a2-mind のコース「事業戦略を作る」が使う。事実の欄（3C の 3 つ・PESTEL の 6 つ）は、事実のノードの親のノードで決まる。",
+  "nodeTypes": {
+    "strategy.question": {
+      "title": "問い",
+      "description": "何に、どう勝つか。ノードの文が問いの文。",
+      "fields": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "decider": {
+            "type": "string",
+            "description": "誰が決めるか"
+          },
+          "success": {
+            "type": "string",
+            "description": "何をもって成功とするか"
+          },
+          "due": {
+            "type": "string",
+            "description": "期限（年-月-日）"
+          },
+          "constraints": {
+            "type": "string",
+            "description": "変えられない条件"
+          },
+          "scope": {
+            "type": "string",
+            "description": "扱う範囲"
+          },
+          "versions": {
+            "type": "array",
+            "description": "戦略のバージョンの並び（一番の課題を決定にした時に 1 つ足す）",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "no": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "バージョンの番号"
+                },
+                "decidedAt": {
+                  "type": "string",
+                  "description": "決定にした日時"
+                },
+                "rev": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "その時のマップの rev"
+                },
+                "reason": {
+                  "type": "string",
+                  "enum": [
+                    "first",
+                    "blank",
+                    "law",
+                    "market",
+                    "competitor",
+                    "result",
+                    "other"
+                  ],
+                  "description": "やり直した理由: first＝最初・blank＝白紙から・law＝法改正・market＝市場の変化・competitor＝競合の変化・result＝結果が違っていた・other＝その他"
+                },
+                "question": {
+                  "type": "string",
+                  "description": "その時の問いの文"
+                },
+                "crux": {
+                  "type": "string",
+                  "description": "その時の一番の課題"
+                }
+              }
+            }
+          }
+        }
+      },
+      "x-a2-complete-when": [
+        "success",
+        "due"
+      ]
+    },
+    "strategy.fact": {
+      "title": "事実",
+      "description": "3C と PESTEL の欄に入れる事実。ノードの文が事実の文。",
+      "fields": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "type": "string",
+            "description": "出どころ（誰から聞いたか・どの数字か・URL）。空の事実は「推測」と表示する"
+          },
+          "checkedAt": {
+            "type": "string",
+            "description": "確かめた日（年-月-日）"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "tailwind",
+              "headwind"
+            ],
+            "description": "tailwind＝追い風・headwind＝向かい風"
+          }
+        }
+      },
+      "x-a2-complete-when": [
+        "source",
+        "direction"
+      ]
+    },
+    "strategy.hypothesis": {
+      "title": "仮説",
+      "description": "勝ち方の案と、その下の「〜ができれば勝てる」の枝。根拠の事実へは、ノードの接続でつなぐ。",
+      "fields": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "result": {
+            "type": "string",
+            "enum": [
+              "confirmed",
+              "refuted"
+            ],
+            "description": "確かめた結果: confirmed＝合っていた・refuted＝違っていた"
+          },
+          "conclusion": {
+            "type": "string",
+            "description": "だから何をするか（1 文）"
+          },
+          "plans": {
+            "type": "array",
+            "description": "確かめる作業と客での試し（a2-mind の実行計画と同じ形）",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string",
+                  "description": "題名"
+                },
+                "note": {
+                  "type": "string",
+                  "description": "実行内容"
+                },
+                "due": {
+                  "type": "string",
+                  "description": "期限（年-月-日）"
+                },
+                "progress": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100,
+                  "description": "進捗 0〜100"
+                },
+                "assignees": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "担当のメールの並び"
+                }
+              }
+            }
+          }
+        }
+      },
+      "x-a2-complete-when": [
+        "result"
+      ]
+    }
+  },
+  "genTargets": [
+    "summary.html"
+  ]
+}
