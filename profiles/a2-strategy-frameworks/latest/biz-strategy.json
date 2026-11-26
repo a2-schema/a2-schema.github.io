@@ -176,6 +176,12 @@
       ]
     }
   },
+  "template": [
+    {
+      "text": "（問いを書く：何に、どう勝つか）",
+      "type": "strategy.question"
+    }
+  ],
   "genTargets": [
     "summary.html"
   ]
