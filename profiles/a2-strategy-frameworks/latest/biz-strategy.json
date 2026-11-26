@@ -20,6 +20,7 @@
           },
           "due": {
             "type": "string",
+            "format": "date",
             "description": "期限（年-月-日）"
           },
           "constraints": {
@@ -54,15 +55,15 @@
                 "reason": {
                   "type": "string",
                   "enum": [
-                    "first",
-                    "blank",
-                    "law",
-                    "market",
-                    "competitor",
-                    "result",
-                    "other"
+                    "最初",
+                    "白紙から",
+                    "法改正",
+                    "市場の変化",
+                    "競合の変化",
+                    "結果が違っていた",
+                    "その他"
                   ],
-                  "description": "やり直した理由: first＝最初・blank＝白紙から・law＝法改正・market＝市場の変化・competitor＝競合の変化・result＝結果が違っていた・other＝その他"
+                  "description": "やり直した理由"
                 },
                 "question": {
                   "type": "string",
@@ -91,19 +92,20 @@
         "properties": {
           "source": {
             "type": "string",
-            "description": "出どころ（誰から聞いたか・どの数字か・URL）。空の事実は「推測」と表示する"
+            "description": "出どころ（誰から聞いたか・どの数字か・URL）"
           },
           "checkedAt": {
             "type": "string",
+            "format": "date",
             "description": "確かめた日（年-月-日）"
           },
           "direction": {
             "type": "string",
             "enum": [
-              "tailwind",
-              "headwind"
+              "追い風",
+              "向かい風"
             ],
-            "description": "tailwind＝追い風・headwind＝向かい風"
+            "description": "追い風か向かい風か"
           }
         }
       },
@@ -122,10 +124,10 @@
           "result": {
             "type": "string",
             "enum": [
-              "confirmed",
-              "refuted"
+              "合っていた",
+              "違っていた"
             ],
-            "description": "確かめた結果: confirmed＝合っていた・refuted＝違っていた"
+            "description": "確かめた結果"
           },
           "conclusion": {
             "type": "string",
